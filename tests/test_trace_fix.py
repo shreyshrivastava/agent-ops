@@ -1,12 +1,15 @@
 import io
+import json
 import tempfile
 import unittest
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+from unittest import mock
 
 from local_agent_ops.agent import run_agent
 from local_agent_ops.cli import main
 from local_agent_ops.fix import TEST_FILES, count_failures, fix_tests
+from local_agent_ops.progress import Progress
 from local_agent_ops.tools import Workspace
 from local_agent_ops.trace import Trace, list_runs, load, mask, render
 
@@ -94,16 +97,55 @@ class FixTests(unittest.TestCase):
         self.assertEqual(result["failing"], [1, 0])
         self.assertEqual(len(result["traces"]), 1)
 
+    def test_model_timeout_skips_the_round_instead_of_ending_the_run(self) -> None:
+        replies = [TimeoutError("timed out"), _call("write_file", path="calc.py", content=FIXED), _done()]
+
+        def chat(messages):
+            reply = replies.pop(0)
+            if isinstance(reply, Exception):
+                raise reply
+            return reply
+        result = fix_tests(self._workspace(), chat, log=lambda _: None)
+        self.assertTrue(result["passed"])
+        self.assertEqual(len(result["traces"]), 2)
+
+    def test_test_command_is_the_done_check_even_if_the_model_sets_none(self) -> None:
+        replies = [_done("done"), _call("write_file", path="calc.py", content=FIXED), _done()]
+        result = fix_tests(self._workspace(), lambda m: replies.pop(0), log=lambda _: None)
+        self.assertTrue(result["passed"])
+        self.assertEqual(len(result["traces"]), 1)  # the gate sent it back inside round 1, no second round needed
+
+    def test_fix_json_prints_only_the_result_on_stdout(self) -> None:
+        replies = [_call("write_file", path="calc.py", content=FIXED), _done()]
+        output = io.StringIO()
+        with mock.patch("local_agent_ops.cli.ollama_chat", return_value=lambda m: replies.pop(0)), \
+                redirect_stdout(output), redirect_stderr(io.StringIO()):
+            code = main(["fix", "--workspace", str(self.root), "--yes", "--json"])
+        self.assertEqual(code, 0)
+        result = json.loads(output.getvalue())  # nothing but the JSON on stdout
+        self.assertTrue(result["passed"])
+        self.assertEqual(result["failing"], [1, 0])
+
     def test_test_files_are_read_only(self) -> None:
         result = self._workspace().write_file("test_calc.py", "")
         self.assertIn("read-only", result)
         self.assertEqual((self.root / "test_calc.py").read_text(), TEST)
 
-    def test_stops_when_nothing_improves(self) -> None:
-        result = fix_tests(self._workspace(), lambda m: _done("I could not fix it."), rounds=3, log=lambda _: None)
+    def test_switches_approach_then_gives_up_when_nothing_improves(self) -> None:
+        result = fix_tests(self._workspace(), lambda m: _done("I could not fix it."), rounds=6, log=lambda _: None)
         self.assertFalse(result["passed"])
-        self.assertEqual(result["reason"], "no progress")
-        self.assertEqual(len(result["traces"]), 1)
+        self.assertEqual(result["reason"], "3 approaches failed")  # 2 rounds per approach, 3 approaches
+        self.assertEqual(len(result["traces"]), 6)
+
+    def test_stops_when_the_agent_gives_up_inside_a_round(self) -> None:
+        def chat(messages):
+            n = len(messages)
+            return (_call("write_file", path="calc.py", content=f"def add(a, b):\n    return {n}\n", reason=f"guess {n}")
+                    if n % 3 == 2 else _call("run_command", command="python3 -m unittest"))
+        result = fix_tests(self._workspace(), chat, rounds=6, max_steps=40, log=lambda _: None, max_approaches=2)
+        self.assertFalse(result["passed"])
+        self.assertEqual(result["reason"], "2 approaches failed")
+        self.assertEqual(len(Progress(self.root).failed), 2)  # no extra rounds after the agent gave up
 
     def test_already_passing_does_not_call_the_model(self) -> None:
         (self.root / "calc.py").write_text(FIXED)
