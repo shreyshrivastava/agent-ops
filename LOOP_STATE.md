@@ -112,10 +112,14 @@ verified; the graded original tests pass (unittest OK).
   Fixed 2026-12-02 (user chose this first): run_command blocks `python -m pip|ensurepip` (also -mpip) before approval.
   Test test_python_cannot_install_packages failed before (reached approval), passes now; suite 67/67 OK. The user
   approved uninstalling the pytest the run had installed; done (helper packages left, they may have been there before).
-  Still open: `python -c` can run anything (known limitation), and G2 (better checklist prompt) is next.
+  Still open: `python -c` can run anything (known limitation), G2 fixed below; G4 is next.
 - G2: checklist item 1's check only printed a value, so it could never fail; and the model then ADDED a function
   (calculate_gst, 5 lines) to billing.py purely so its own check would import. Code written to satisfy the checklist,
   not the task: breaks the minimal-change rule.
+  FIXED: the checklist prompt now asks for the project's tests (`python3 -m unittest`), says a check must fail before
+  and pass after, and forbids adding code just to make a check run. A check whose tool is missing ("No module
+  named") is marked for review instead of looping. Rerun on task 02: one item, check `python3 -m unittest
+  test_billing.py`, FINISHED in 1 iteration, 2-line diff, no extra function. Test added; 68/68.
 - G3: the checklist was valid JSON on the first try (the main question for session 6: yes).
 - G4: clarify questions were weak: 2 of 4 were answerable by reading the test file; none changed the result.
 

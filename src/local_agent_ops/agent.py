@@ -87,7 +87,8 @@ def _not_done(workspace: Workspace) -> str:
     gaps = [f"plan step not done: {item['step']}" for item in workspace.plan if item["status"] != "done"]
     if workspace.check_command and not gaps:
         result = workspace.run_command(workspace.check_command)
-        if result.startswith("exit=") and not result.startswith("exit=0"):  # a refused or dry run can't block finishing
+        # a refused or dry run, or a check whose tool isn't installed here, can't block finishing
+        if result.startswith("exit=") and not result.startswith("exit=0") and "No module named" not in result:
             gaps.append(f"`{workspace.check_command}` does not pass:\n{result[-1500:]}")
     return "\n".join(gaps)
 

@@ -50,6 +50,13 @@ class FactoryTests(unittest.TestCase):
         self.assertEqual(len(self.asked), 2)  # questions answered once, checklist confirmed once, nothing during the loop
         self.assertIn("FINISHED", report(result, str(self.root)))
 
+    def test_a_check_whose_tool_is_missing_needs_review_instead_of_looping(self) -> None:
+        replies = [_say("1. ?"), _say('[{"item": "add() returns the sum", "check": "python3 -m no_such_tool_xyz"}]'),
+                   _call("edit_file", path="calc.py", old="a - b", new="a + b", reason="fix"), _say("done")]
+        result = self.run_with(replies, ["a", "y"])  # a gate that blocked would ask the model again: no reply left
+        self.assertEqual(result["checklist"][0]["status"], "manual")
+        self.assertFalse(result["finished"])
+
     def test_user_can_change_the_checklist_before_the_loop(self) -> None:
         replies = [_say("1. ?"), _say('[{"item": "x", "check": ""}]'), _say(CHECKLIST),
                    _call("edit_file", path="calc.py", old="a - b", new="a + b", reason="fix"), _say("done")]

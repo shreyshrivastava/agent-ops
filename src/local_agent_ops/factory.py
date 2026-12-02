@@ -28,7 +28,10 @@ Reply with a short numbered list of questions and nothing else."""
 CHECKLIST_PROMPT = """Write the definition of done as a JSON array, and nothing else. Each element is
 {"item": "<one concrete, verifiable deliverable>", "check": "<one command that proves it, or empty>"}.
 A check must be a single command starting with python, python3, pytest, ls, cat, grep or git, run from the
-repository root with no cd, pipes or shell syntax. Prefer the project's tests. Keep the list short."""
+repository root with no cd, pipes or shell syntax. Prefer the project's tests, run with `python3 -m unittest`
+unless the project already uses something else. A check must fail before the work is done and pass after it, so
+a command that only prints or imports is not a check. Use only tools already installed; never plan to add code
+just so a check can run. Keep the list short."""
 
 FACTORY_RULES = """
 Factory mode: do not ask the user questions. If you are blocked, make the most reasonable choice, call
@@ -93,7 +96,9 @@ def verify(workspace: Workspace, item: dict) -> tuple[bool | None, str]:
     if not item["check"]:
         return None, "no check command"
     result = workspace.run_command(item["check"])
-    return (result.startswith("exit=0"), result) if result.startswith("exit=") else (None, result)
+    if not result.startswith("exit=") or "No module named" in result:  # refused, or its tool isn't installed here
+        return None, result
+    return result.startswith("exit=0"), result
 
 
 def run_factory(goal: str, workspace: Workspace, chat: Chat, ask: Ask, model: str = "", max_steps: int = 15,
