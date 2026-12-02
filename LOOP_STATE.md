@@ -66,7 +66,17 @@ minimal changes, and explain step by step what it changed and why.
       failing check command. Python files must parse before a write. (da84926)
 - [x] 47/47 unit tests pass.
 
+- [x] Factory mode, `agent-ops factory "<goal>"` (src/local_agent_ops/factory.py, tests/test_factory.py; cloud session,
+      2026-12-02, from the user's FACTORY MODE prompt). Clarify, then a numbered definition of done the user confirms,
+      then a loop with no questions (assumptions are logged as `Assumption:` decisions), then a report. Each item's check
+      command becomes the completion gate's check while that item runs; items without a check are flagged for review and
+      never reported as verified. Limits: switch approach after 2 failed checks, stop after 3 approaches or 25 iterations.
+      The checklist is saved in progress.json, so re-running resumes. Fake-model tests only; NOT yet run on the real model.
+
 ## Decisions
+
+- Factory retry rule: the user chose to KEEP "switch after 2 failed tries, stop after 3 approaches" over the factory
+  prompt's "stop after 3 failures of the same check". The 25-iteration cap was added on top.
 
 - The progress file and decision log live in `.agent-ops/`, which is gitignored, next to the traces. They are local
   per workspace, and the agent can't edit them.
@@ -131,6 +141,11 @@ minimal changes, and explain step by step what it changed and why.
   0 lines pull down baseline's average. On tasks both modes passed, minimal-rules changed fewer or equal lines every time.
 
 ## Next (start here)
+
+Session 6 first: try `agent-ops factory` on the real model (a throwaway copy of one benchmark task). Check whether the
+9b model writes a valid JSON checklist with check commands, and whether its clarify questions are useful. Record the
+results under Results. If the model can't produce the checklist, fix it with the smallest change (prompt wording, or
+the numbered-line fallback in parse_checklist) plus a test. Then continue with the remaining items below.
 
 Session 5: niche and minor fixes (from the 2026-11-27 research; see Decisions).
 

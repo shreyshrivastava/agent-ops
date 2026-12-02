@@ -66,6 +66,7 @@ agent-ops fix --workspace /tmp/demo
 | `agent-ops fix --workspace DIR` | Run the tests, fix the code (test files are read-only), rerun, for up to 6 rounds. Exits 0 on pass, 1 on fail; `--json` prints only the result as JSON |
 | `agent-ops explain FILE --workspace DIR` | Explain code step by step without changing anything. Add `--question "..."` to ask about something specific |
 | `agent-ops explain RUN --workspace DIR` | Explain what a past run changed and why, from its trace, without calling the model |
+| `agent-ops factory "<goal>" --workspace DIR` | Ask clarifying questions, confirm a numbered definition of done, then loop (work → check → update) until every item is verified; stops after 3 failed approaches or 25 iterations, then reports |
 | `agent-ops review [--base main] --workspace DIR` | Review `git diff BASE` before you push: numbered findings with `file:line`, nothing written or run. Exits 0 clean, 1 findings, 2 if it couldn't run |
 | `agent-ops runs` / `agent-ops replay RUN` | List past runs, or replay one step by step |
 | `agent-ops audit FILE` | Check an agent config for leaked keys and missing approval rules. Exits 1 on a problem, for CI |
@@ -91,6 +92,12 @@ agent-ops fix --workspace /tmp/demo
 - **Completion gate.** The agent writes down what "done" means and which command proves it. It can't finish while plan steps are open or that command fails.
 - **Two strikes.** If the same command keeps failing with no fewer failing tests, the approach is undone (with your approval), recorded as failed, and the agent must try a different way. Writing the exact same version again is refused. It gives up after 3 approaches instead of looping.
 - **Memory.** The plan, changes, reasons, done criteria and failed approaches are saved to `.agent-ops/progress.json` after every step. Later rounds and reruns continue from there.
+
+**Factory mode** (`agent-ops factory "<goal>"`)
+- **Clarify, once.** It asks only the questions that change the result, then writes the definition of done as a numbered checklist with a command that proves each item. It starts only after you type `y`.
+- **Loop without asking.** For each open item it works, then runs that item's check. When it's blocked, it logs an `Assumption:` in the decision log and carries on. You still approve every write and command unless you pass `--yes`.
+- **Limits.** If an item fails its check twice, that approach is undone and another is tried. The loop stops after 3 failed approaches or 25 iterations (`--max-iterations`).
+- **Report.** You get the checklist with each item verified, the assumptions, what to review, the files changed and why, and how to check it yourself. An item without a check is never reported as verified. Rerunning the same goal resumes it, and `--fresh` starts over.
 
 **Minimal changes**
 - `edit_file` swaps one exact snippet, so the model sends only the lines it changes.

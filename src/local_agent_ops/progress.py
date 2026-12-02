@@ -20,7 +20,7 @@ class Progress:
         self.path = root / TRACE_DIR / "progress.json"
         self.log_path = root / TRACE_DIR / "DECISIONS.md"  # append-only, kept across tasks
         self.task, self.plan, self.changes, self.notes, self.failed = "", [], [], [], []
-        self.done_when, self.check_command = [], ""
+        self.done_when, self.check_command, self.checklist = [], "", []
         if self.path.exists():
             try:
                 data = json.loads(self.path.read_text(encoding="utf-8"))
@@ -28,6 +28,7 @@ class Progress:
                 self.changes, self.notes = data.get("changes", []), data.get("notes", [])
                 self.failed = data.get("failed_approaches", [])
                 self.done_when, self.check_command = data.get("done_when", []), data.get("check_command", "")
+                self.checklist = data.get("checklist", [])
             except (json.JSONDecodeError, AttributeError):
                 pass  # a corrupt file is treated as no memory
 
@@ -35,7 +36,7 @@ class Progress:
         """Start or continue `task`. Returns True when earlier progress on the same task is being resumed."""
         if fresh or task != self.task:
             self.task, self.plan, self.changes, self.notes, self.failed = task, [], [], [], []
-            self.done_when, self.check_command = [], ""
+            self.done_when, self.check_command, self.checklist = [], "", []
             self.decide(f"Started task: {task}", "fresh start" if fresh else "new task")
             return False
         return bool(self.plan or self.changes or self.notes or self.failed)
@@ -83,7 +84,8 @@ class Progress:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         (self.path.parent / ".gitignore").write_text("*\n", encoding="utf-8")
         data = {"task": self.task, "plan": self.plan, "changes": self.changes, "notes": self.notes,
-                "failed_approaches": self.failed, "done_when": self.done_when, "check_command": self.check_command}
+                "failed_approaches": self.failed, "done_when": self.done_when, "check_command": self.check_command,
+                "checklist": self.checklist}
         self.path.write_text(json.dumps(mask(data), indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 

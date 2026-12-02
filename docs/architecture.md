@@ -34,6 +34,12 @@ agent.py  completion gate: a plain reply ends the run only when every plan step 
 tools.py  pre-write checks: Python must parse (ast), --max-diff, read-only tests, then approval
 tools.py  edit_file (exact unique snippet) is the default edit; edits over --max-diff lines are refused
 
+agent-ops factory "<goal>"
+factory.py  clarify (questions → answers → numbered checklist with a check command each → user confirms)
+            → loop: next open item → run_agent → run the item's check → verified / failed / manual
+            2 failed checks → switch_approach; 3 failed approaches or 25 iterations → stop and report
+            the checklist lives in progress.json, so the same goal resumes
+
 agent-ops explain <file | run>
   - file: run_agent with EXPLAIN_PROMPT and only read_file/list_files exposed
   - run:  trace.explain_run lists the plan and each write with its reason, no model needed

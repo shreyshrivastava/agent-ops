@@ -11,6 +11,7 @@ from pathlib import Path
 
 from .agent import DEFAULT_HOST, DEFAULT_MODEL, EXPLAIN_PROMPT, MAX_APPROACHES, RETRY_LIMIT, ollama_chat, run_agent
 from .audit import audit_manifest
+from .factory import MAX_ITERATIONS, report, run_factory
 from .fix import TEST_FILES, fix_tests
 from .progress import Progress, render_changes
 from .review import review_diff
@@ -33,7 +34,11 @@ def main(argv: list[str] | None = None) -> int:
     fix.add_argument("--rounds", type=int, default=6)
     fix.add_argument("--fresh", action="store_true", help="Ignore saved progress and failed approaches from earlier runs.")
     fix.add_argument("--json", action="store_true", help="Print only the result as JSON on stdout; progress goes to stderr.")
-    for sub in (code, fix):
+    factory = commands.add_parser("factory", help="Clarify the goal, confirm a definition of done, then loop until every item is verified.")
+    factory.add_argument("goal")
+    factory.add_argument("--max-iterations", type=int, default=MAX_ITERATIONS)
+    factory.add_argument("--fresh", action="store_true", help="Ignore the saved definition of done and progress for this goal.")
+    for sub in (code, fix, factory):
         sub.add_argument("--workspace", type=Path, default=Path("."))
         sub.add_argument("--model", default=DEFAULT_MODEL)
         sub.add_argument("--host", default=DEFAULT_HOST)
@@ -72,7 +77,7 @@ def main(argv: list[str] | None = None) -> int:
 
     args = parser.parse_args(argv)
     handlers = {"audit": lambda: _audit(args, parser), "code": lambda: _code(args), "fix": lambda: _fix(args),
-                "explain": lambda: _explain(args), "review": lambda: _review(args),
+                "explain": lambda: _explain(args), "review": lambda: _review(args), "factory": lambda: _factory(args),
                 "runs": lambda: _runs(args), "replay": lambda: _replay(args)}
     return handlers[args.command]()
 
@@ -149,6 +154,31 @@ def _review(args: argparse.Namespace) -> int:
     print(text)
     # shortcut: relies on the prompt's exact "No problems found." wording; a rephrased all-clear counts as findings
     return 0 if text.startswith("No changes") or "no problems found" in text.lower() else 1
+
+
+def _factory(args: argparse.Namespace) -> int:
+    workspace = _workspace(args)
+
+    def ask(prompt: str) -> str:
+        print(f"\n{prompt}")
+        lines = []
+        while (line := input()).strip():
+            lines.append(line)
+            if prompt.rstrip().endswith("]:"):  # a yes/no style prompt takes one line
+                break
+        return "\n".join(lines)
+
+    try:
+        result = run_factory(args.goal, workspace, ollama_chat(args.model, args.host), ask, args.model, args.max_steps,
+                             args.max_iterations, args.retry_limit, args.max_approaches, args.fresh)
+    except OSError as error:
+        print(f"Cannot reach Ollama at {args.host}: {error}", file=sys.stderr)
+        return 2
+    except ValueError as error:
+        print(error, file=sys.stderr)
+        return 2
+    print("\n" + report(result, str(workspace.root)))
+    return 0 if result["finished"] else 1
 
 
 def _explain(args: argparse.Namespace) -> int:
