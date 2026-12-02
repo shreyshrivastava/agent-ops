@@ -91,7 +91,7 @@ agent-ops fix --workspace /tmp/demo
 
 **Approval and safety**
 - You approve every write (shown as a diff with its reason) and every command.
-- Commands run without a shell, and only `python`, `pytest`, `ls`, `cat`, `grep` and read-only `git` are allowed. Every path must stay inside the workspace.
+- Commands run without a shell, and only `python`, `pytest`, `ls`, `cat`, `grep` and read-only `git` are allowed, and `python -m pip` installs are blocked. Every path must stay inside the workspace.
 - Before a write, Python files must still parse, the edit must stay under the line cap, and test files stay read-only in `fix`.
 
 **Getting it done**
@@ -158,7 +158,7 @@ PYTHONPATH=src python3 benchmark/run.py --runs 2      # about 2.5 hours on a Mac
 PYTHONPATH=src python3 -m unittest discover -s tests -v
 ```
 
-The 57 unit tests replace the model with scripted replies, so they run anywhere without a GPU. They cover the workspace limits, the command allowlist, the checks before writes, memory, the completion gate, approach switching, model timeouts, read-only review, traces, masking and each way `fix` can stop. GitHub Actions runs them on Python 3.10 and 3.12.
+The 67 unit tests replace the model with scripted replies, so they run anywhere without a GPU. They cover the workspace limits, the command allowlist, the checks before writes, memory, the completion gate, approach switching, model timeouts, read-only review, traces, masking and each way `fix` can stop. GitHub Actions runs them on Python 3.10 and 3.12.
 
 ## Roadmap
 

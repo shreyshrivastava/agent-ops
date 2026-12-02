@@ -186,6 +186,9 @@ class Workspace:
                     "Commands already run in the workspace root, so never use cd.")
         if argv[0] == "git" and (blocked := [a for a in argv[1:] if a in BLOCKED_GIT or a.split("=")[0] in BLOCKED_GIT_FLAGS]):
             return f"Blocked: git {blocked[0]} is not allowed."
+        # shortcut: catches `python -m pip/ensurepip` only; `python -c` can still run anything (see Limitations)
+        if argv[0].startswith("python") and {"pip", "ensurepip", "-mpip", "-mensurepip"} & set(argv[1:3]):
+            return "Blocked: installing packages changes the system outside the workspace. Use what is already installed."
         if outside := self._outside_paths(argv[1:]):
             return f"Blocked: {outside[0]} is outside the workspace."
         if self.dry_run:

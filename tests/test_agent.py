@@ -52,6 +52,12 @@ class WorkspaceTests(unittest.TestCase):
         self.assertIn("Blocked", ws.run_command("git push"))
         self.assertIn("Blocked", ws.run_command("curl http://example.com"))
 
+    def test_python_cannot_install_packages(self) -> None:
+        ws = Workspace(self.root, lambda _: self.fail("a pip install must be blocked before approval"))
+        for command in ("python3 -m pip install pytest --break-system-packages", "python -m pip install x",
+                        "python3 -mpip install x", "python3 -m ensurepip"):
+            self.assertIn("Blocked", ws.run_command(command))
+
     def test_command_arguments_cannot_leave_workspace(self) -> None:
         ws = Workspace(self.root, lambda _: self.fail("should not ask"))
         for command in ("cat /etc/passwd", "grep -r key ~/.ssh", "cat ../outside.txt",

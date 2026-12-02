@@ -109,6 +109,10 @@ verified; the graded original tests pass (unittest OK).
   agent back and it ran `python3 -m pip install pytest --break-system-packages`. --yes approved it, and it installed
   pytest 9.2.0 (+ iniconfig, packaging, pluggy, pygments as needed) into the user's Homebrew system Python, outside the
   workspace. `python` on the allowlist lets an approved command install packages from the network.
+  Fixed 2026-12-02 (user chose this first): run_command blocks `python -m pip|ensurepip` (also -mpip) before approval.
+  Test test_python_cannot_install_packages failed before (reached approval), passes now; suite 67/67 OK. The user
+  approved uninstalling the pytest the run had installed; done (helper packages left, they may have been there before).
+  Still open: `python -c` can run anything (known limitation), and G2 (better checklist prompt) is next.
 - G2: checklist item 1's check only printed a value, so it could never fail; and the model then ADDED a function
   (calculate_gst, 5 lines) to billing.py purely so its own check would import. Code written to satisfy the checklist,
   not the task: breaks the minimal-change rule.

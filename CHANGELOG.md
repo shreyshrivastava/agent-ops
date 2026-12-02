@@ -19,6 +19,7 @@ All notable changes to agent-ops. The format follows [Keep a Changelog](https://
 - The package is now named `agent-ops`, matching the command (it was `local-agent-operations-toolkit`).
 
 ### Fixed
+- `python -m pip` and `python -m ensurepip` are blocked. In a real run the agent tried `pip install --break-system-packages` to get a missing test runner, which would install packages outside the workspace.
 - One slow model reply no longer ends the whole `fix` run. Only that round ends.
 - `fix` stops as soon as the agent gives up within a round, instead of running past the approach limit.
 - The benchmark runner reports why a run crashed (an `error` field), instead of showing it only as one tool call.
