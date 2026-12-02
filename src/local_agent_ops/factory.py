@@ -51,6 +51,8 @@ def parse_checklist(text: str) -> list[dict]:
     for line in text.splitlines():
         if match := re.match(r"\s*\d+[.)]\s*(.+)", line):
             item, _, check = match.group(1).partition("check:")
+            if item.strip().endswith("?"):  # a numbered list of questions is not a definition of done
+                continue
             items.append({"item": item.strip(" -—"), "check": check.strip(" `"), "status": "open"})
     return items
 
@@ -153,8 +155,9 @@ def run_factory(goal: str, workspace: Workspace, chat: Chat, ask: Ask, model: st
 def _assumptions(progress: Progress) -> list[str]:
     if not progress.log_path.exists():
         return []
-    return [line.split("** ", 1)[-1] for line in progress.log_path.read_text(encoding="utf-8").splitlines()
-            if "Assumption:" in line]
+    found = [line.split("** ", 1)[-1] for line in progress.log_path.read_text(encoding="utf-8").splitlines()
+             if "Assumption:" in line]
+    return list(dict.fromkeys(found))  # the same assumption can be logged by several iterations
 
 
 def report(result: dict, root: str) -> str:

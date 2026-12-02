@@ -134,6 +134,12 @@ minimal changes, and explain step by step what it changed and why.
 
 ## Results
 
+- 2026-12-02 (cloud session): end-to-end check of the installed CLI against a stand-in Ollama HTTP server (scripted
+  replies; NOT a real model). code, fix --json, factory, explain file/run, review, runs, DECISIONS.md, rejecting every
+  write, and Ollama being down all behave as documented. It found 2 factory bugs, now fixed with tests: a numbered list
+  of clarifying questions was accepted as the checklist, and assumptions were listed twice in the report. The real model
+  could not be run there: the cloud network blocks ollama.com, registry.ollama.ai, huggingface.co and GitHub releases.
+
 - Fake-model unit tests: 56/56 pass (session 5 added tests for review, the gate, repeat refusal, fix --json and review exit codes); before that 50/50 (3 new tests in session 4: timeout, progress-not-strike, stop on give-up).
 - Real model (session 4, huihui_ai/qwen3.5-abliterated:9b, Ollama app 0.40.16, benchmark/run.py, 1 run per mode):
   minimal-rules 6/8 (avg 12.9 net lines, 9.6 calls, 91s), baseline 6/8 (9.2 lines, 10.6 calls, 108s).

@@ -92,6 +92,9 @@ class FactoryTests(unittest.TestCase):
         result = self.run_with(replies, ["a", "y"], max_iterations=1)
         self.assertTrue(result["finished"])  # verified within one iteration because the gate sent it back
 
+    def test_questions_are_not_a_checklist(self) -> None:
+        self.assertEqual(parse_checklist("1. Which function is wrong?\n2. Which command proves it?"), [])
+
     def test_parse_numbered_fallback(self) -> None:
         items = parse_checklist("1. tests pass — check: python3 -m unittest\n2. docs updated")
         self.assertEqual([i["check"] for i in items], ["python3 -m unittest", ""])
