@@ -11,7 +11,13 @@
 </p>
 
 <p align="center">
+  <img src="docs/factory-demo.png" alt="agent-ops factory: it asks two questions, confirms a definition of done, fixes add() with a one-line diff and a reason, verifies it with the tests, and reports" width="820">
+</p>
+<p align="center"><i><code>agent-ops factory</code> from start to finish: it asks what it needs, has you confirm a definition of done, makes a one-line fix with its reason, proves it with the tests, and reports what it assumed and changed. You approve every write and command. This capture uses a scripted stand-in model to show the flow; real-model results are under <a href="#benchmark">Benchmark</a>.</i></p>
+
+<p align="center">
   <a href="#quickstart">Quickstart</a> ·
+  <a href="#factory-mode">Factory mode</a> ·
   <a href="#commands">Commands</a> ·
   <a href="#features">Features</a> ·
   <a href="#how-it-works">How it works</a> ·
@@ -93,7 +99,9 @@ agent-ops fix --workspace /tmp/demo
 - **Two strikes.** If the same command keeps failing with no fewer failing tests, the approach is undone (with your approval), recorded as failed, and the agent must try a different way. Writing the exact same version again is refused. It gives up after 3 approaches instead of looping.
 - **Memory.** The plan, changes, reasons, done criteria and failed approaches are saved to `.agent-ops/progress.json` after every step. Later rounds and reruns continue from there.
 
-**Factory mode** (`agent-ops factory "<goal>"`)
+### Factory mode
+
+`agent-ops factory "<goal>"` (screenshot at the top)
 - **Clarify, once.** It asks only the questions that change the result, then writes the definition of done as a numbered checklist with a command that proves each item. It starts only after you type `y`.
 - **Loop without asking.** For each open item it works, then runs that item's check. When it's blocked, it logs an `Assumption:` in the decision log and carries on. You still approve every write and command unless you pass `--yes`.
 - **Limits.** If an item fails its check twice, that approach is undone and another is tried. The loop stops after 3 failed approaches or 25 iterations (`--max-iterations`).
