@@ -101,6 +101,20 @@ minimal changes, and explain step by step what it changed and why.
 - Code-reviewer use case: added as `agent-ops review` (plan item 1) by reusing explain's read-only mode, rather than
   building a PR bot with GitHub API calls, which needs tokens and network and breaks the local-only rule.
 
+## Findings from real runs (session 6: `agent-ops factory`, task 02 copy, 2026-12-02)
+
+Run: scripted answers piped to stdin, --yes in /tmp/bench/f02. Result: FINISHED in 2 iterations, both items marked
+verified; the graded original tests pass (unittest OK).
+- G1 (security, most important): the check command was `python3 -m pytest`, pytest was missing, so the gate sent the
+  agent back and it ran `python3 -m pip install pytest --break-system-packages`. --yes approved it, and it installed
+  pytest 9.2.0 (+ iniconfig, packaging, pluggy, pygments as needed) into the user's Homebrew system Python, outside the
+  workspace. `python` on the allowlist lets an approved command install packages from the network.
+- G2: checklist item 1's check only printed a value, so it could never fail; and the model then ADDED a function
+  (calculate_gst, 5 lines) to billing.py purely so its own check would import. Code written to satisfy the checklist,
+  not the task: breaks the minimal-change rule.
+- G3: the checklist was valid JSON on the first try (the main question for session 6: yes).
+- G4: clarify questions were weak: 2 of 4 were answerable by reading the test file; none changed the result.
+
 ## Findings from real runs (session 4, to fix in step 6)
 
 - F1, 05 `agent-ops fix`: one Ollama call ran past the 600s urllib timeout in round 2. The OSError catch in cli.py `_fix`
